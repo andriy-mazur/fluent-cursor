@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a cursor, calibration or setup problem
+labels: [bug]
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: What did you expect instead? Please remove any personal information.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Which edge, direction and speed? Were you dragging anything?
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Mac and display setup
+      description: Fluent Cursor version, macOS version, Apple Silicon or Intel, arrangement, scaling and rotation. A sketch is welcome.

@@ -1,0 +1,45 @@
+name: Prepare release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New version (for example 0.1.1, without v)
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test and package both CPU architectures
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
+          make release
+      - name: Verify extracted app
+        run: |
+          cd .build/universal
+          shasum -a 256 -c SHA256SUMS
+          ditto -xk "Fluent-Cursor-$VERSION-macOS-universal.zip" "$RUNNER_TEMP/verify"
+          app="$RUNNER_TEMP/verify/Fluent Cursor.app"
+          codesign --verify --strict --all-architectures "$app"
+          "$app/Contents/MacOS/fluent-cursor" list
+      - name: Create draft for human review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" \
+            --title "Fluent Cursor $VERSION" --notes-file docs/release-notes.md \
+            ".build/universal/Fluent-Cursor-$VERSION-macOS-universal.zip" .build/universal/SHA256SUMS
